@@ -19,15 +19,19 @@ func EmptyPrioritySliceQueueNew[T any](compare func(a T, b T) bool) queue.Queue[
 }
 
 func SlicePriorityQueueNew[T any](compare func(a T, b T) bool, elements ...T) queue.Queue[T] {
-	queue := &PrioritySliceQueue[T]{
+	q := &PrioritySliceQueue[T]{
 		compare: compare,
+		queue:   elements,
 	}
 
-	for _, element := range elements {
-		queue.Enqueue(element)
-	}
+	heapify(q)
+	return q
+}
 
-	return queue
+func heapify[T any](s *PrioritySliceQueue[T]) {
+	for i := len(s.queue) - 1; i >= 0; i-- {
+		heapifyDown(s, i)
+	}
 }
 
 func (s *PrioritySliceQueue[T]) Enqueue(e T) {
@@ -57,16 +61,26 @@ func (s *PrioritySliceQueue[T]) Dequeue() *T {
 	return &result
 }
 
-func heapifyDown[T any](s *PrioritySliceQueue[T], nodeIndex int) {
-	if nodeIndex < len(s.queue) {
-		leftChildNode := (2 * nodeIndex) + 1
-		rightChildNode := (2 * nodeIndex) + 2
-		if leftChildNode < len(s.queue) && s.compare(s.queue[leftChildNode], s.queue[nodeIndex]) {
-			s.queue[nodeIndex], s.queue[leftChildNode] = s.queue[leftChildNode], s.queue[nodeIndex]
-			heapifyDown(s, leftChildNode)
-		} else if rightChildNode < len(s.queue) && s.compare(s.queue[rightChildNode], s.queue[nodeIndex]) {
-			s.queue[nodeIndex], s.queue[rightChildNode] = s.queue[rightChildNode], s.queue[nodeIndex]
-			heapifyDown(s, rightChildNode)
+func heapifyDown[T any](s *PrioritySliceQueue[T], parentIndex int) {
+	if parentIndex < len(s.queue) {
+		leftIndex := (2 * parentIndex) + 1  // index of left child
+		rightIndex := (2 * parentIndex) + 2 // index of right child
+
+		if rightIndex < len(s.queue) {
+			if s.compare(s.queue[leftIndex], s.queue[parentIndex]) &&
+				s.compare(s.queue[leftIndex], s.queue[rightIndex]) {
+				s.queue[parentIndex], s.queue[leftIndex] = s.queue[leftIndex], s.queue[parentIndex]
+				heapifyDown(s, leftIndex)
+			} else if s.compare(s.queue[rightIndex], s.queue[parentIndex]) &&
+				s.compare(s.queue[rightIndex], s.queue[leftIndex]) {
+				s.queue[parentIndex], s.queue[rightIndex] = s.queue[rightIndex], s.queue[parentIndex]
+				heapifyDown(s, rightIndex)
+			}
+		} else if leftIndex < len(s.queue) {
+			if s.compare(s.queue[leftIndex], s.queue[parentIndex]) {
+				s.queue[parentIndex], s.queue[leftIndex] = s.queue[leftIndex], s.queue[parentIndex]
+				heapifyDown(s, leftIndex)
+			}
 		}
 	}
 }
